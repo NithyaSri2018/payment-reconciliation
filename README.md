@@ -64,9 +64,18 @@ mismatch / duplicate remittance, unmatched or duplicate bank credits, UTR mismat
 * Disputes dated after the latest settlement data are listed (they will be clawed back) with an explanation saying so.
 * `payment_id` holds the payment id, settlement/batch id or AWB that best identifies the problem; it is blank for COD_OVERDUE (no AWB exists yet).
 
-## Deploy
-`Dockerfile` + `render.yaml` are included (Render generates `WEBHOOK_SECRET`; pass that value to the emitter). Any host that can run
-the container works; mount a disk for `DB_PATH` so the webhook log survives restarts.
+## Deploy (Render, free plan)
+`Dockerfile` + `render.yaml` are included. In Render choose **New + > Blueprint**, pick this repo and apply; Render builds the
+image and generates `WEBHOOK_SECRET` (copy it from the service's *Environment* tab and pass it to the emitter). `/health` should
+return `"ok": true` and `/` shows the dashboard.
+
+Free-plan limits to know about:
+* The service sleeps after ~15 minutes without traffic; the first request afterwards takes about a minute, so open `/health` before a demo or a replay.
+* There is no persistent disk, so the live webhook log (SQLite) is lost whenever the instance restarts or sleeps.
+  Exceptions and totals are unaffected: they are rebuilt from the bundled month files, which include the event log.
+* To keep the live webhook log across restarts, switch `render.yaml` to a paid plan with a disk (set `DB_PATH` to the mount path),
+  or point the store at an external database.
+* Rotate `WEBHOOK_SECRET` (Environment tab) before sharing the endpoint with anyone else.
 
 ## Tests
 `python -m pytest tests -q` : planted-issue counts, false-positive guards, tie-outs to the rupee, CSV contract, a synthetic
