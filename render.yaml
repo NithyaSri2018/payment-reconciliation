@@ -2,16 +2,13 @@ services:
   - type: web
     name: payment-reconciliation
     runtime: docker
-    plan: starter
+    plan: free                   # free tier: sleeps after 15 min idle, ~1 min to wake, no persistent disk
     healthCheckPath: /health
     envVars:
       - key: WEBHOOK_SECRET
         generateValue: true      # copy the generated value from the Render dashboard and pass it to the emitter
       - key: ADMIN_TOKEN
         generateValue: true
-      - key: DB_PATH
-        value: /data/recon.db
-    disk:                        # keeps the webhook log across deploys
-      name: recon-data
-      mountPath: /data
-      sizeGB: 1
+    # No disk on the free plan: the webhook log lives in the container's own storage and is lost on
+    # restart / spin-down. Exceptions stay correct because the month's files (including the event log)
+    # are baked into the image. To keep the live webhook log, switch to `plan: starter` and add a disk.
