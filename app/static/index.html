@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment reconciliation</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#17202a;--mute:#667085;--line:#e4e7ec;--ok:#067647;--okbg:#ecfdf3;
+        --hi:#b42318;--hibg:#fef3f2;--md:#b54708;--mdbg:#fffaeb;--lo:#175cd3;--lobg:#eff8ff;--accent:#1f3a5f}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#171e26;--ink:#e8edf2;--mute:#97a3b1;--line:#27313c;
+        --ok:#47cd89;--okbg:#10291d;--hi:#f97066;--hibg:#331513;--md:#fdb022;--mdbg:#33250b;--lo:#84caff;--lobg:#0f2438;--accent:#9ec3f0}}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+  h1{font-size:18px;margin:0} .sub{color:var(--mute);font-size:13px}
+  main{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .tile .l{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .tile .v{font-size:22px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+  .tile .n{color:var(--mute);font-size:12px;margin-top:2px}
+  .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:10px 0 6px}
+  .bar i{display:block;height:100%} .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+  .legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  section{margin-top:22px} h2{font-size:15px;margin:0 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;font:inherit;font-size:12px}
+  .chip.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+  .chip small{color:var(--mute);margin-left:5px} .chip.on small{color:inherit;opacity:.8}
+  .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+  input[type=search]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:260px;font:inherit}
+  button.primary,a.primary{background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;background:var(--bg);position:sticky;top:0}
+  td.amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} tr:last-child td{border-bottom:0}
+  td.mono,.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  tr.row:hover{background:var(--bg)} a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
+  .sev{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .sev.high{background:var(--hibg);color:var(--hi)} .sev.medium{background:var(--mdbg);color:var(--md)} .sev.low{background:var(--lobg);color:var(--lo)}
+  .ok{color:var(--ok);font-weight:600} .bad{color:var(--hi);font-weight:600}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+  dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:0} dd{margin:0;text-align:right;font-variant-numeric:tabular-nums} dt{color:var(--mute)}
+  .scroll{max-height:620px;overflow:auto;border-radius:10px}
+  dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:760px;width:92vw}
+  dialog::backdrop{background:rgba(0,0,0,.45)} pre{white-space:pre-wrap;font-size:12px;margin:0}
+  .empty{padding:24px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Payment reconciliation <span id="period" class="sub"></span></h1>
+       <div class="sub" id="asof"></div></div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span id="tie" class="sub"></span>
+    <a class="primary" href="/export">Download exceptions.csv</a>
+  </div>
+</header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <section class="card">
+    <h2>Where every rupee of expected revenue is</h2>
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card"><h2>Cash tie-out (gateway payouts to bank)</h2><dl id="cash"></dl></div>
+    <div class="card"><h2>Live webhooks &amp; evidence</h2><dl id="hooks"></dl></div>
+  </section>
+
+  <section>
+    <h2>Exceptions, prioritised by severity &times; amount</h2>
+    <div class="chips" id="chips"></div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search order, payment, text…">
+      <span class="sub" id="count"></span>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Severity</th><th>Issue</th><th>Order</th><th>Payment / batch / AWB</th><th style="text-align:right">Amount (Rs)</th><th>Why we think so</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<dialog id="dlg"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b id="dtitle"></b>
+  <button class="chip" onclick="dlg.close()">Close</button></div><pre id="dbody"></pre></dialog>
+<script>
+const $=id=>document.getElementById(id), dlg=$('dlg');
+const inr=n=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+let all=[], typeFilter=null, summary=null;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function load(){
+  const [s,e]=await Promise.all([fetch('/summary').then(r=>r.json()),fetch('/exceptions?limit=5000').then(r=>r.json())]);
+  summary=s; all=e.items; render();
+}
+function tile(l,v,n){return `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n||''}</div></div>`}
+function render(){
+  const s=summary, o=s.order_value, c=s.cash;
+  $('period').textContent='· '+s.period; $('asof').textContent=`As of ${s.as_of} · gateway payout SLA ${s.gateway_sla_days}d · COD SLA ${s.cod_sla_days}d`;
+  const ok=o.tie_out_ok&&c.tie_out_ok;
+  $('tie').innerHTML=ok?'<span class="ok">✔ Totals tie out to the rupee</span>':`<span class="bad">✖ Residual ${inr(o.residual)} / ${inr(c.residual)}</span>`;
+  $('tiles').innerHTML=
+    tile('Expected',inr(o.expected),`${s.orders.in_scope.toLocaleString()} orders (${s.orders.zero_value_excluded} zero-value excluded)`)+
+    tile('Received (in bank)',inr(o.received),Object.entries(o.received_by).map(([k,v])=>k+' '+inr(v)).join(' · '))+
+    tile('In transit',inr(o.in_transit),'COD within the 10-day window')+
+    tile('Exceptions (order-linked)',inr(o.exceptions),`${s.exceptions.count} issues in total, Rs ${inr(s.exceptions.total_amount)} at stake`)+
+    tile('Unexplained',inr(o.residual),'expected − received − in transit − exceptions');
+  const tot=o.expected||1, seg=[['Received',o.received,'#2f9e6e'],['In transit',o.in_transit,'#d9a21b'],['Exceptions',o.exceptions,'#d4483b']];
+  $('bar').innerHTML=seg.map(([n,v,col])=>`<i title="${n}" style="width:${v/tot*100}%;background:${col}"></i>`).join('');
+  $('legend').innerHTML=seg.map(([n,v,col])=>`<span><b style="background:${col}"></b>${n} ${inr(v)} (${(v/tot*100).toFixed(1)}%)</span>`).join('');
+  $('cash').innerHTML=[['Gross settled by gateways',c.gross_settled],['− Gateway fees',-c.gateway_fees],['− GST on fees',-c.gst_on_fees],
+    ['− Refunds deducted',c.refunds_deducted],['− Disputes deducted',c.disputes_deducted],['= Expected in bank',c.net_expected_in_bank],
+    ['Credited in bank',c.bank_credited],['Settled but missing from bank',c.missing_from_bank],['Bank credit short',c.bank_short],
+    ['Negative batches carried forward',c.carried_forward_deficit],['Residual',c.residual],
+    ['COD remitted by couriers',c.cod_remitted],['COD seen in bank',c.cod_in_bank]].map(([k,v])=>`<dt>${k}</dt><dd>${inr(v)}</dd>`).join('');
+  const w=s.webhooks||{}, ev=s.evidence;
+  $('hooks').innerHTML=[['Webhook events stored (live)',w.events_stored??0],['Duplicates ignored',(w.counters?.duplicate_event_id||0)+(w.counters?.duplicate_business_key||0)],
+    ['Requests rejected (bad signature etc.)',w.rejected_requests??0],['Events used in this reconciliation',ev.webhook_events_used],
+    ['Payments known only from webhooks',ev.payments_from_webhooks_only],['Payments inferred from settlements',ev.payments_inferred_from_settlements],
+    ['Out-of-period payments (next month)',s.out_of_period.payments+' · Rs '+inr(s.out_of_period.amount)],
+    ['Duplicates already refunded (cleared)',s.resolved.DUPLICATE_PAYMENT_REFUNDED||0],['Disputes won (cleared)',s.resolved.CHARGEBACK_WON||0]]
+    .map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const bt=s.exceptions.by_type;
+  $('chips').innerHTML=`<button class="chip ${typeFilter?'':'on'}" onclick="setType(null)">All<small>${s.exceptions.count}</small></button>`+
+    Object.entries(bt).map(([k,v])=>`<button class="chip ${typeFilter===k?'on':''}" onclick="setType('${k}')">${k}<small>${v.count} · ${inr(v.amount)}</small></button>`).join('');
+  rows();
+}
+function setType(t){typeFilter=t;render()}
+function rows(){
+  const q=$('q').value.toLowerCase();
+  const list=all.filter(r=>(!typeFilter||r.issue_type===typeFilter)&&(!q||(r.order_id+' '+r.payment_id+' '+r.explanation+' '+r.issue_type).toLowerCase().includes(q)));
+  $('count').textContent=`${list.length} shown`;
+  $('rows').innerHTML=list.length?list.map(r=>`<tr class="row"><td><span class="sev ${r.severity}">${r.severity}</span></td>
+    <td class="mono">${esc(r.issue_type)}</td>
+    <td class="mono">${r.order_id?`<a class="lnk" onclick="showOrder('${esc(r.order_id)}')">${esc(r.order_id)}</a>`:'—'}</td>
+    <td class="mono">${esc(r.payment_id)||'—'}</td><td class="amt">${inr(r.amount)}</td><td>${esc(r.explanation)}</td></tr>`).join(''):
+    '<tr><td colspan="6" class="empty">No exceptions match.</td></tr>';
+}
+async function showOrder(id){
+  const r=await fetch('/orders/'+encodeURIComponent(id)); $('dtitle').textContent='Order '+id;
+  $('dbody').textContent=r.ok?JSON.stringify(await r.json(),null,2):'No store record for this order.'; dlg.showModal();
+}
+$('q').addEventListener('input',rows);
+load(); setInterval(load,30000);
+</script>
+</body>
+</html>

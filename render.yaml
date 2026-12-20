@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: payment-reconciliation
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: WEBHOOK_SECRET
+        generateValue: true      # copy the generated value from the Render dashboard and pass it to the emitter
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: DB_PATH
+        value: /data/recon.db
+    disk:                        # keeps the webhook log across deploys
+      name: recon-data
+      mountPath: /data
+      sizeGB: 1

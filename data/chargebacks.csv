@@ -1,0 +1,7 @@
+dispute_id,gateway,payment_id,amount,reason,status,opened_at
+disp_5sGXNsvbST,cashfree,1469068949,2022.75,product_not_received,won,2026-11-20
+disp_EFUpbNwich,razorpay,pay_vGJfgEJehwGWat,499.00,credit_not_processed,lost,2026-11-22
+disp_6STEu3KH9q,razorpay,pay_67qA7pGveUThnS,1797.75,fraudulent,open,2026-12-03
+disp_XM2TMgwWuD,razorpay,pay_VGhdw7YVcG5SGG,1124.25,fraudulent,lost,2026-12-04
+disp_aLQAB7RABV,razorpay,pay_9QntuvFsL7ni6t,1347.75,duplicate,lost,2026-12-19
+disp_9Cj2LNWA97,cashfree,7527394528,1198.00,credit_not_processed,lost,2026-12-22
